@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fruit Challenge</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg,#83eaff,#b9a5ff,#ffb6d9);
+  min-height: 100vh;
+  padding: 15px;
+  text-align: center;
+  color: #333;
+}
+
+.container {
+  max-width: 480px;
+  margin: auto;
+  background: white;
+  border-radius: 28px;
+  padding: 22px 15px;
+  box-shadow: 0 10px 30px #5554;
+}
+
+h1 {
+  color: #ff6095;
+  font-size: 30px;
+  margin: 12px 0;
+}
+
+.subtitle {
+  color: #777;
+  margin-bottom: 20px;
+}
+
+.stats {
+  display: flex;
+  justify-content: space-around;
+  gap: 6px;
+  margin: 15px 0;
+}
+
+.stat {
+  background: #f1eaff;
+  border-radius: 15px;
+  padding: 12px 5px;
+  flex: 1;
+  font-weight: bold;
+}
+
+.stat span {
+  display: block;
+  color: #8b59dc;
+  font-size: 21px;
+  margin-top: 5px;
+}
+
+.timer {
+  height: 12px;
+  background: #eee;
+  border-radius: 20px;
+  overflow: hidden;
+  margin: 15px 0;
+}
+
+#timerBar {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg,#49dba1,#ffcf58);
+  transition: width .3s;
+}
+
+#grid {
+  display: grid;
+  gap: 7px;
+  margin: 20px auto;
+  max-width: 400px;
+}
+
+.fruit {
+  border: none;
+  background: #f1f8ff;
+  border-radius: 13px;
+  aspect-ratio: 1;
+  font-size: clamp(22px,7vw,43px);
+  cursor: pointer;
+  box-shadow: 0 4px 0 #d6e2f1;
+  transition: transform .15s;
+  touch-action: manipulation;
+}
+
+.fruit:active {
+  transform: scale(.85);
+}
+
+.fruit.correct {
+  background: #a8ffd0;
+  animation: pop .3s;
+}
+
+.fruit.wrong {
+  background: #ffb2b2;
+  animation: shake .3s;
+}
+
+@keyframes pop {
+  50% { transform: scale(1.2); }
+}
+
+@keyframes shake {
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+button.main {
+  background: linear-gradient(135deg,#ff65a5,#ff8b68);
+  border: none;
+  border-radius: 30px;
+  color: white;
+  font-size: 19px;
+  font-weight: bold;
+  padding: 15px 35px;
+  margin: 10px;
+  box-shadow: 0 5px 0 #e65382;
+  cursor: pointer;
+}
+
+button.main:active {
+  transform: translateY(4px);
+  box-shadow: none;
+}
+
+#game, #result {
+  display: none;
+}
+
+.message {
+  min-height: 28px;
+  font-weight: bold;
+  color: #ff6095;
+  margin: 10px;
+}
+
+#home {
+  padding: 25px 5px;
+}
+
+.bigFruit {
+  font-size: 75px;
+  margin: 20px;
+  animation: float 2s infinite ease-in-out;
+}
+
+@keyframes float {
+  50% { transform: translateY(-10px); }
+}
+
+.small {
+  color: #888;
+  font-size: 13px;
+  margin-top: 15px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div id="home">
+  <div class="bigFruit">🍎🍊🍇</div>
+  <h1>Fruit Challenge</h1>
+  <p class="subtitle">Find the different fruit!</p>
+  <p>👀 Test your observation skills</p>
+  <p>🏆 Complete 100 exciting levels</p>
+  <br>
+  <button class="main" onclick="startGame()">PLAY NOW ▶</button>
+  <p class="small">Can you find the odd fruit?</p>
+</div>
+
+<div id="game">
+
+  <h1>🍓 Fruit Challenge</h1>
+
+  <div class="stats">
+    <div class="stat">
+      LEVEL
+      <span id="level">1</span>
+    </div>
+    <div class="stat">
+      SCORE
+      <span id="score">0</span>
+    </div>
+    <div class="stat">
+      TIME
+      <span id="time">20</span>
+    </div>
+  </div>
+
+  <div class="timer">
+    <div id="timerBar"></div>
+  </div>
+
+  <h3>Find the different fruit! 👇</h3>
+
+  <div id="grid"></div>
+
+  <div class="message" id="message"></div>
+
+  <button class="main" onclick="toggleSound()" id="soundBtn">
+    🔊 Sound ON
+  </button>
+
+</div>
+
+<div id="result">
+  <div class="bigFruit">🏆</div>
+  <h1 id="resultTitle">Game Over!</h1>
+  <h2 id="finalScore"></h2>
+  <p id="finalLevel"></p>
+  <br>
+  <button class="main" onclick="startGame()">PLAY AGAIN</button>
+  <button class="main" onclick="goHome()">HOME</button>
+</div>
+
+</div>
+
+<script>
+
+const fruits = [
+  "🍎","🍊","🍇","🍓","🍒",
+  "🍉","🍍","🥝","🍋","🍌",
+  "🥭","🍑","🍐","🫐","🥥"
+];
+
+let level = 1;
+let score = 0;
+let timeLeft = 20;
+let totalTime = 20;
+let timer;
+let soundOn = true;
+let audio;
+
+function playSound(freq,duration=0.12) {
+  if (!soundOn) return;
+
+  try {
+    audio = audio || new (
+      window.AudioContext || window.webkitAudioContext
+    )();
+
+    if(audio.state === "suspended") audio.resume();
+
+    let oscillator = audio.createOscillator();
+    let gain = audio.createGain();
+
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+
+    oscillator.frequency.value = freq;
+    gain.gain.value = 0.12;
+
+    oscillator.start();
+
+    gain.gain.exponentialRampToValueAtTime(
+      0.001,
+      audio.currentTime + duration
+    );
+
+    oscillator.stop(audio.currentTime + duration);
+
+  } catch(e) {}
+}
+
+function startGame() {
+  level = 1;
+  score = 0;
+
+  document.getElementById("home").style.display = "none";
+  document.getElementById("result").style.display = "none";
+  document.getElementById("game").style.display = "block";
+
+  createLevel();
+}
+
+function createLevel() {
+
+  clearInterval(timer);
+
+  if(level > 100) {
+    finishGame(true);
+    return;
+  }
+
+  let size = Math.min(3 + Math.floor((level-1)/15), 9);
+
+  totalTime = Math.min(20 + Math.floor((level-1)/5),35);
+  timeLeft = totalTime;
+
+  document.getElementById("level").textContent = level;
+  document.getElementById("score").textContent = score;
+  document.getElementById("time").textContent = timeLeft;
+  document.getElementById("message").textContent = "";
+
+  let normal = fruits[Math.floor(Math.random()*fruits.length)];
+
+  let different;
+
+  do {
+    different = fruits[Math.floor(Math.random()*fruits.length)];
+  } while(different === normal);
+
+  let oddPosition = Math.floor(Math.random()*size*size);
+
+  let grid = document.getElementById("grid");
+
+  grid.innerHTML = "";
+  grid.style.gridTemplateColumns = `repeat(${size},1fr)`;
+
+  for(let i=0; i<size*size; i++) {
+
+    let btn = document.createElement("button");
+
+    btn.className = "fruit";
+    btn.textContent = i === oddPosition ? different : normal;
+
+    btn.onclick = function() {
+
+      if(i === oddPosition) {
+
+        clearInterval(timer);
+
+        btn.classList.add("correct");
+
+        score += 10;
+        level++;
+
+        document.getElementById("score").textContent = score;
+        document.getElementById("message").textContent = "🎉 Correct!";
+
+        playSound(750);
+
+        setTimeout(createLevel,500);
+
+      } else {
+
+        btn.classList.add("wrong");
+        playSound(180);
+
+        document.getElementById("message").textContent =
+          "❌ Try finding the different fruit!";
+      }
+    };
+
+    grid.appendChild(btn);
+  }
+
+  timer = setInterval(() => {
+
+    timeLeft--;
+
+    document.getElementById("time").textContent = timeLeft;
+
+    document.getElementById("timerBar").style.width =
+      (timeLeft/totalTime*100) + "%";
+
+    if(timeLeft <= 0) {
+      clearInterval(timer);
+      finishGame(false);
+    }
+
+  },1000);
+}
+
+function finishGame(completed) {
+
+  clearInterval(timer);
+
+  document.getElementById("game").style.display = "none";
+  document.getElementById("result").style.display = "block";
+
+  document.getElementById("resultTitle").textContent =
+    completed ? "🎉 You Won!" : "⏰ Game Over!";
+
+  document.getElementById("finalScore").textContent =
+    "Your Score: " + score;
+
+  document.getElementById("finalLevel").textContent =
+    completed ? "You completed all 100 levels!" :
+    "You reached Level " + level;
+}
+
+function goHome() {
+
+  clearInterval(timer);
+
+  document.getElementById("game").style.display = "none";
+  document.getElementById("result").style.display = "none";
+  document.getElementById("home").style.display = "block";
+}
+
+function toggleSound() {
+
+  soundOn = !soundOn;
+
+  document.getElementById("soundBtn").textContent =
+    soundOn ? "🔊 Sound ON" : "🔇 Sound OFF";
+
+  if(soundOn) playSound(600);
+}
+
+</script>
+
+</body>
+</html>
